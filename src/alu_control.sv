@@ -19,9 +19,15 @@ module alu_control (
 //   
         
          alu_ctrl = 4'b1111;
-         // add, addi
+         // add, addi, lw, sw, jalr, aiupc
         if ((opcode == 7'b0110011 && funct3 == 3'b000 && funct7 == 7'b0000000)
-        || (opcode == 7'b0010011 && funct3 == 3'b000)) begin
+        || (opcode == 7'b0010011 && funct3 == 3'b000)
+        || (opcode == 7'b0000011) 
+        || (opcode == 7'b0100011)
+        || (opcode == 7'b1100111)
+        || (opcode == 7'b1101111)
+        || (opcode == 7'b0010111))
+        begin
             alu_ctrl = 4'b0000;
         end
         // sub
@@ -69,6 +75,7 @@ module alu_control (
         || (opcode == 7'b0010011 && funct3 == 3'b111)) begin
             alu_ctrl = 4'b1001;
         end
+
     end
 
 endmodule

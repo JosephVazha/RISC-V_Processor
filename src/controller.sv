@@ -60,15 +60,15 @@ module controller #(
     logic [31:0] dmem_wdata;
     
     logic pc_commit = 1'b0;
-    logic redirect;
     logic pc_sel;
 
     logic [31:0] link_addr;
     logic [31:0] redirect_target;
     logic branch_condition;
     logic [31:0] branch_target = 32'b0;
-    
-    assign ;ink_Addr = pc_out + 32'd4;
+    logic branch_taken;
+
+    assign link_addr = pc_out + 32'd4;
                 
     memory #(
         .IMEM_INIT_FILE_PREFIX (IMem),
@@ -223,7 +223,7 @@ module controller #(
                     end
                     //lw
                     7'b0000011: begin
-                        next_State = RESULT;
+                        next_state = RESULT;
                         sel_op1 = 1'b0;
                         sel_op2 = 1'b1;
                     end
@@ -291,29 +291,36 @@ module controller #(
                    7'b1101111: begin
                        sel_op1 = 1'b1;
                        sel_op2 = 1'b1;
-                       next_State = STORE_RDV;
+                       next_state = STORE_RDV;
                    end
                    //jaklr
                     7'b1100111: begin
                        sel_op2 = 1'b1;
-                       next_State = STORE_RDV;
+                       next_state = STORE_RDV;
                     end
-                
+                    7'b1100011: begin
+                    
+                        pc_commit = 1'b1;
+                        pc_sel = branch_taken;
+                        branch_target = pc_out + imm_val;
+                        next_state = FETCH_INSTRUCTION;
+                    end                
                 
                 endcase
             end
             MEM_READ_WAIT: begin
                 dmem_addr = alu_out;
                 sel_op2 = 1'b1;
-                next_State = STORE_RDV;
+                next_state = STORE_RDV;
             end
             MEM_WRITE: begin
+                sel_op2 = 1'b1;
                 dmem_addr = alu_out;
                 dmem_wdata = rs2v;
                 dmem_we = 1'b1;
 
                 pc_commit = 1'b1;
-                next_State = FETCH_INSTRUCTION;
+                next_state = FETCH_INSTRUCTION;
             end
 
             STORE_RDV: begin
@@ -322,7 +329,8 @@ module controller #(
                 next_state = FETCH_INSTRUCTION;
                 
                 unique case (opcode)
-                            //lw7'b0000011: begin
+                            //lw
+                7'b0000011: begin
                     wren = 1'b1;
                     rd_sel = 2'b01;
                 end
@@ -342,7 +350,23 @@ module controller #(
                 end
 
                 // ri,aiupic
-                7'b0110011, 7'b0010011, 7'b0010111: begin
+                7'b0110011: begin
+                    sel_op2 = 1'b0;
+                    sel_op1 = 1'b0;
+                    wren = 1'b1;
+                    rd_sel = 2'b00;
+                end
+                // ri,aiupic
+                7'b0010011: begin
+                    sel_op1 = 1'b0;
+                    sel_op2 = 1'b1;
+                    wren = 1'b1;
+                    rd_sel = 2'b00;
+                end
+                // ri,aiupic
+                7'b0010111: begin
+                    sel_op1 = 1'b1;
+                    sel_op2 = 1'b1;
                     wren = 1'b1;
                     rd_sel = 2'b00;
                 end
@@ -360,6 +384,27 @@ module controller #(
             state <= FETCH_INSTRUCTION;
         end else begin
             state <= next_state;
+        end
+    end
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            redirect_target <= 32'b0;
+        end
+        else if (state == RESULT &&
+                 (opcode == 7'b1101111 || opcode == 7'b1100111)) begin
+    
+            if (opcode == 7'b1100111)
+                redirect_target <= {alu_out[31:1], 1'b0};
+            else
+                redirect_target <= alu_out;
+        end
+    end
+    always_ff @(posedge clk) begin
+        if (rst) begin
+            branch_taken <= 1'b0;
+        end
+        else if (state == DECODE_INSTRUCTION && opcode == 7'b1100011) begin
+            branch_taken <= branch_condition;
         end
     end
 

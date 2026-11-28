@@ -17,7 +17,7 @@ module alu (
             4'b0011: // srl
                 alu_out = op1 >> op2[4:0];
             4'b0100: // sra
-                alu_out = op1 >>> op2[4:0];
+                alu_out = $signed(op1) >>> op2[4:0];
             4'b0101: // slt
                 alu_out = ($signed(op1) < $signed(op2)) ? 32'b1 : 32'b0;
             4'b0110: // sltu
