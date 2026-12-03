@@ -98,7 +98,7 @@ module controller #(
         .PC_in       (pc_out),
         .pc_sel         (pc_sel),
         .branch_target  (branch_target),
-        .pc_en(pc_commit),        
+        .pc_en          (pc_commit),
         // outputs
         .PC_out         (pc_out)
     );
@@ -209,8 +209,14 @@ module controller #(
                     7'b0110111: begin
                         next_state = RESULT;
                     end
-                    // AUIPC, J type instruction
-                    7'b0010111, 7'b1101111: begin
+                    // AUIPC
+                    7'b0010111: begin
+                        next_state = RESULT;
+                        sel_op1 = 1'b1;
+                        sel_op2 = 1'b1;
+                    end
+                    // J type instruction
+                    7'b1101111: begin
                         next_state = RESULT;
                         sel_op1 = 1'b1;
                         sel_op2 = 1'b1;
@@ -349,21 +355,21 @@ module controller #(
                     rd_sel = 2'b11;
                 end
 
-                // ri,aiupic
+                // R type
                 7'b0110011: begin
                     sel_op2 = 1'b0;
                     sel_op1 = 1'b0;
                     wren = 1'b1;
                     rd_sel = 2'b00;
                 end
-                // ri,aiupic
+                // I type
                 7'b0010011: begin
                     sel_op1 = 1'b0;
                     sel_op2 = 1'b1;
                     wren = 1'b1;
                     rd_sel = 2'b00;
                 end
-                // ri,aiupic
+                // AUIPC
                 7'b0010111: begin
                     sel_op1 = 1'b1;
                     sel_op2 = 1'b1;
